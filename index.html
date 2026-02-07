@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Star Rating</title>
+  <style>
+    :root{
+      --on: #f5c542;                 /* yellow stars */
+      --off: rgba(255,255,255,.45);  /* dim stars */
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.75);
+      --card: rgba(255,255,255,.14);
+      --border: rgba(255,255,255,.20);
+    }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      background: radial-gradient(circle at top, #ff7ac8, #ff4fb3, #d81b8f);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    .card{
+      width: min(520px, calc(100vw - 40px));
+      padding: 28px 28px 22px;
+      border-radius: 18px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 40px rgba(0,0,0,.18);
+      text-align:center;
+    }
+
+    h1{
+      margin: 0 0 14px;
+      font-size: 22px;
+      color: var(--text);
+      letter-spacing: .2px;
+    }
+
+    .stars{
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      user-select:none;
+      margin: 8px 0 12px;
+    }
+
+    button.star{
+      appearance:none;
+      border:0;
+      background:transparent;
+      padding:0;
+      cursor:pointer;
+      font-size: 48px;
+      line-height: 1;
+      color: var(--off);
+      transition: transform .08s ease, color .12s ease, filter .12s ease;
+    }
+
+    button.star:hover{
+      transform: translateY(-1px) scale(1.04);
+      filter: brightness(1.05);
+    }
+
+    .row{
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      margin: 8px 0 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.12);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-weight: 600;
+      transition: transform .08s ease, background .12s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.18); }
+    .btn:active{ transform: translateY(0px); }
+
+    .status{
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 14px;
+      min-height: 18px;
+    }
+
+    .votes{
+      text-align:left;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 14px;
+      padding: 14px;
+      color: var(--text);
+    }
+
+    .votes-title{
+      font-weight: 700;
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .vote-line{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      font-size: 14px;
+      padding: 6px 2px;
+      border-bottom: 1px dashed rgba(255,255,255,.18);
+    }
+    .vote-line:last-child{ border-bottom: 0; }
+
+    .tiny{
+      color: rgba(255,255,255,.65);
+      font-size: 12px;
+      margin-top: 10px;
+      text-align:center;
+    }
+
+    .pill{
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.18);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Rate this interaction</h1>
+
+    <div class="stars" id="stars" aria-label="Star rating">
+      <button class="star" data-value="1" aria-label="1 star">★</button>
+      <button class="star" data-value="2" aria-label="2 stars">★</button>
+      <button class="star" data-value="3" aria-label="3 stars">★</button>
+      <button class="star" data-value="4" aria-label="4 stars">★</button>
+      <button class="star" data-value="5" aria-label="5 stars">★</button>
+    </div>
+
+    <div class="status" id="status">Click a star to vote.</div>
+
+     <div class="row">
+      <button class="btn" id="restartBtn" type="button">Restart</button>
+     
+    </div>
+      
+
+    <div class="votes">
+      <div class="votes-title">Votes</div>
+
+      <div class="vote-line"><span>1 ★</span> <span class="pill" id="v1">0</span></div>
+      <div class="vote-line"><span>2 ★</span> <span class="pill" id="v2">0</span></div>
+      <div class="vote-line"><span>3 ★</span> <span class="pill" id="v3">0</span></div>
+      <div class="vote-line"><span>4 ★</span> <span class="pill" id="v4">0</span></div>
+      <div class="vote-line"><span>5 ★</span> <span class="pill" id="v5">0</span></div>
+
+      <div class="tiny" id="totalLine">Total votes: 0</div>
+    </div>
+
+    <div class="tiny">
+
+      <div class="row">
+      <button class="btn" id="resetAllBtn" type="button">Reset all votes</button>
+
+    </div>
+      
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "starVotes_v1";
+
+    const stars = [...document.querySelectorAll(".star")];
+    const statusEl = document.getElementById("status");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const vEls = {
+      1: document.getElementById("v1"),
+      2: document.getElementById("v2"),
+      3: document.getElementById("v3"),
+      4: document.getElementById("v4"),
+      5: document.getElementById("v5"),
+    };
+    const totalLine = document.getElementById("totalLine");
+
+    let selected = 0;
+
+    function loadVotes(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return {1:0,2:0,3:0,4:0,5:0};
+        const parsed = JSON.parse(raw);
+        return {1:+parsed[1]||0,2:+parsed[2]||0,3:+parsed[3]||0,4:+parsed[4]||0,5:+parsed[5]||0};
+      }catch{
+        return {1:0,2:0,3:0,4:0,5:0};
+      }
+    }
+
+    function saveVotes(votes){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+    }
+
+    function paint(value){
+      stars.forEach(btn => {
+        const v = Number(btn.dataset.value);
+        btn.style.color = (v <= value) ? "var(--on)" : "var(--off)";
+      });
+    }
+
+    function renderVotes(votes){
+      let total = 0;
+      for(let i=1;i<=5;i++){
+        vEls[i].textContent = votes[i];
+        total += votes[i];
+      }
+      totalLine.textContent = `Total votes: ${total}`;
+    }
+
+    let votes = loadVotes();
+    renderVotes(votes);
+    paint(0);
+
+    // Hover preview (doesn't overwrite selection)
+    stars.forEach(btn => {
+      btn.addEventListener("mouseenter", () => paint(Number(btn.dataset.value)));
+      btn.addEventListener("mouseleave", () => paint(selected));
+
+      btn.addEventListener("click", () => {
+        const value = Number(btn.dataset.value);
+
+        // Log vote
+        votes[value] = (votes[value] || 0) + 1;
+        saveVotes(votes);
+        renderVotes(votes);
+
+        // Show selection feedback (then you can restart for next person)
+        selected = value;
+        paint(selected);
+        statusEl.textContent = `Thanks! You voted ${value}/5. (Press Restart for the next person)`;
+      });
+    });
+
+    // Restart: clears the current selection only (keeps vote totals)
+    restartBtn.addEventListener("click", () => {
+      selected = 0;
+      paint(0);
+      statusEl.textContent = "Click a star to vote.";
+    });
+  </script>
+  <script>
+  const resetAllBtn = document.getElementById("resetAllBtn");
+
+  resetAllBtn.addEventListener("click", () => {
+    if (!confirm("Reset all votes? This cannot be undone.")) return;
+
+    // Clear storage
+    localStorage.removeItem("starVotes_v1");
+
+    // Reset in-memory state
+    votes = {1:0,2:0,3:0,4:0,5:0};
+    renderVotes(votes);
+
+    // Reset UI
+    selected = 0;
+    paint(0);
+    statusEl.textContent = "All votes have been reset.";
+  });
+</script>
+
+</body>
+</html>
